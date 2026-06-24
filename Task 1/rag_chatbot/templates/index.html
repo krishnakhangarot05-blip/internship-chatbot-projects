@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>RAG Chatbot</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Segoe UI', sans-serif;
+      background: #0f172a;
+      color: #e2e8f0;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 750px;
+      height: 90vh;
+      display: flex;
+      flex-direction: column;
+      background: #1e293b;
+      border-radius: 16px;
+      overflow: hidden;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.4);
+    }
+
+    .header {
+      background: #6366f1;
+      padding: 18px 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .header h1 { font-size: 1.2rem; font-weight: 600; }
+
+    .header button {
+      background: rgba(255,255,255,0.2);
+      border: none;
+      color: white;
+      padding: 6px 14px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 0.85rem;
+    }
+
+    .header button:hover { background: rgba(255,255,255,0.3); }
+
+    #chat-box {
+      flex: 1;
+      overflow-y: auto;
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .message {
+      max-width: 80%;
+      padding: 12px 16px;
+      border-radius: 12px;
+      line-height: 1.6;
+      font-size: 0.95rem;
+    }
+
+    .user {
+      background: #6366f1;
+      color: white;
+      align-self: flex-end;
+      border-bottom-right-radius: 4px;
+    }
+
+    .bot {
+      background: #334155;
+      color: #e2e8f0;
+      align-self: flex-start;
+      border-bottom-left-radius: 4px;
+    }
+
+    .typing {
+      background: #334155;
+      align-self: flex-start;
+      padding: 12px 16px;
+      border-radius: 12px;
+      color: #94a3b8;
+      font-style: italic;
+    }
+
+    .input-area {
+      display: flex;
+      padding: 16px;
+      gap: 10px;
+      background: #0f172a;
+    }
+
+    #user-input {
+      flex: 1;
+      padding: 12px 16px;
+      border-radius: 10px;
+      border: 1px solid #334155;
+      background: #1e293b;
+      color: #e2e8f0;
+      font-size: 0.95rem;
+      outline: none;
+    }
+
+    #user-input:focus { border-color: #6366f1; }
+
+    #send-btn {
+      background: #6366f1;
+      color: white;
+      border: none;
+      padding: 12px 20px;
+      border-radius: 10px;
+      cursor: pointer;
+      font-size: 0.95rem;
+      font-weight: 600;
+    }
+
+    #send-btn:hover { background: #4f46e5; }
+    #send-btn:disabled { background: #475569; cursor: not-allowed; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <h1>🧠 RAG Chatbot</h1>
+      <button onclick="triggerUpdate()">🔄 Update Knowledge Base</button>
+    </div>
+
+    <div id="chat-box">
+      <div class="message bot">
+        👋 Hi! I'm a RAG-powered chatbot. My knowledge base updates automatically every 6 hours. Ask me anything!
+      </div>
+    </div>
+
+    <div class="input-area">
+      <input
+        type="text"
+        id="user-input"
+        placeholder="Ask me anything..."
+        onkeydown="if(event.key==='Enter') sendMessage()"
+      />
+      <button id="send-btn" onclick="sendMessage()">Send</button>
+    </div>
+  </div>
+
+  <script>
+    async function sendMessage() {
+      const input = document.getElementById("user-input");
+      const chatBox = document.getElementById("chat-box");
+      const sendBtn = document.getElementById("send-btn");
+      const message = input.value.trim();
+      if (!message) return;
+
+      // Show user message
+      chatBox.innerHTML += `<div class="message user">${message}</div>`;
+      input.value = "";
+      sendBtn.disabled = true;
+
+      // Show typing indicator
+      const typing = document.createElement("div");
+      typing.className = "typing";
+      typing.id = "typing";
+      typing.textContent = "Thinking...";
+      chatBox.appendChild(typing);
+      chatBox.scrollTop = chatBox.scrollHeight;
+
+      try {
+        const res = await fetch("/chat", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ message })
+        });
+        const data = await res.json();
+        document.getElementById("typing").remove();
+        chatBox.innerHTML += `<div class="message bot">${data.response}</div>`;
+      } catch {
+        document.getElementById("typing").remove();
+        chatBox.innerHTML += `<div class="message bot">❌ Error getting response.</div>`;
+      }
+
+      sendBtn.disabled = false;
+      chatBox.scrollTop = chatBox.scrollHeight;
+    }
+
+    async function triggerUpdate() {
+      const res = await fetch("/update", { method: "POST" });
+      const data = await res.json();
+      alert(data.status);
+    }
+  </script>
+</body>
+</html>

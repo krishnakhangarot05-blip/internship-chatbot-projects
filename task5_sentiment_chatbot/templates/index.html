@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ShopSmart Customer Service</title>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+
+    <!-- Header -->
+    <div class="header">
+        <div class="header-left">
+            <div class="logo">🛒</div>
+            <div>
+                <h1>ShopSmart Support</h1>
+                <p>AI-Powered Customer Service</p>
+            </div>
+        </div>
+        <div class="status-dot">● Online</div>
+    </div>
+
+    <!-- Main Container -->
+    <div class="container">
+
+        <!-- Chat Box -->
+        <div class="chat-box" id="chatBox">
+            <!-- Welcome Message -->
+            <div class="message bot-message">
+                <div class="avatar">🤖</div>
+                <div class="bubble">
+                    <p>👋 Hello! Welcome to ShopSmart Support!</p>
+                    <p>I'm here to help you with orders, payments, returns, and more. How are you feeling today?</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Sentiment Bar -->
+        <div class="sentiment-bar" id="sentimentBar" style="display:none;">
+            <span id="sentimentIcon">😐</span>
+            <span id="sentimentText">Detecting emotion...</span>
+            <span class="confidence" id="confidenceText"></span>
+            <span class="emotion-words" id="emotionWords"></span>
+        </div>
+
+        <!-- Input Area -->
+        <div class="input-area">
+            <input
+                type="text"
+                id="userInput"
+                placeholder="Type your message here..."
+                onkeypress="handleKeyPress(event)"
+            />
+            <button onclick="sendMessage()" id="sendBtn">Send ➤</button>
+        </div>
+
+        <!-- Quick Questions -->
+        <div class="quick-questions">
+            <p>Quick Questions:</p>
+            <button onclick="quickSend('Where is my order?')">📦 Track Order</button>
+            <button onclick="quickSend('What is your return policy?')">↩️ Returns</button>
+            <button onclick="quickSend('My payment failed')">💳 Payment Issue</button>
+            <button onclick="quickSend('I want to cancel my order')">❌ Cancel Order</button>
+        </div>
+
+    </div>
+
+<script>
+    const sentimentConfig = {
+        "frustrated": { icon: "😠", color: "#ff4444", label: "Frustrated" },
+        "negative":   { icon: "😢", color: "#ff8800", label: "Negative" },
+        "neutral":    { icon: "😐", color: "#888888", label: "Neutral" },
+        "positive":   { icon: "😊", color: "#00aa44", label: "Positive" },
+        "anxious":    { icon: "😰", color: "#9900cc", label: "Anxious" }
+    };
+
+    async function sendMessage() {
+        const input = document.getElementById("userInput");
+        const message = input.value.trim();
+        if (!message) return;
+
+        // Show user message
+        appendMessage("user", message);
+        input.value = "";
+
+        // Show typing indicator
+        showTyping();
+
+        try {
+            const res = await fetch("/chat", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ message })
+            });
+
+            const data = await res.json();
+
+            // Remove typing indicator
+            removeTyping();
+
+            // Update sentiment bar
+            updateSentimentBar(data);
+
+            // Show bot response
+            appendMessage("bot", data.response, data.sentiment);
+
+        } catch (err) {
+            removeTyping();
+            appendMessage("bot", "Sorry, something went wrong. Please try again.");
+        }
+    }
+
+    function appendMessage(sender, text, sentiment = null) {
+        const chatBox = document.getElementById("chatBox");
+        const div = document.createElement("div");
+        div.classList.add("message", sender === "user" ? "user-message" : "bot-message");
+
+        const config = sentiment ? sentimentConfig[sentiment] : null;
+
+        div.innerHTML = `
+            ${sender === "bot" ? '<div class="avatar">🤖</div>' : ""}
+            <div class="bubble">
+                <p>${text}</p>
+                ${config ? `<span class="sentiment-tag" style="background:${config.color}">${config.icon} ${config.label}</span>` : ""}
+            </div>
+            ${sender === "user" ? '<div class="avatar">👤</div>' : ""}
+        `;
+
+        chatBox.appendChild(div);
+        chatBox.scrollTop = chatBox.scrollHeight;
+    }
+
+    function updateSentimentBar(data) {
+        const bar = document.getElementById("sentimentBar");
+        const config = sentimentConfig[data.sentiment];
+
+        document.getElementById("sentimentIcon").textContent = config.icon;
+        document.getElementById("sentimentText").textContent = config.label;
+        document.getElementById("confidenceText").textContent = `Confidence: ${Math.round(data.confidence * 100)}%`;
+        document.getElementById("emotionWords").textContent = data.emotion_words.length > 0
+            ? `Key words: ${data.emotion_words.join(", ")}`
+            : "";
+
+        bar.style.display = "flex";
+        bar.style.borderColor = config.color;
+        document.getElementById("sentimentIcon").style.color = config.color;
+    }
+
+    function showTyping() {
+        const chatBox = document.getElementById("chatBox");
+        const div = document.createElement("div");
+        div.classList.add("message", "bot-message");
+        div.id = "typingIndicator";
+        div.innerHTML = `
+            <div class="avatar">🤖</div>
+            <div class="bubble typing">
+                <span></span><span></span><span></span>
+            </div>
+        `;
+        chatBox.appendChild(div);
+        chatBox.scrollTop = chatBox.scrollHeight;
+    }
+
+    function removeTyping() {
+        const typing = document.getElementById("typingIndicator");
+        if (typing) typing.remove();
+    }
+
+    function quickSend(message) {
+        document.getElementById("userInput").value = message;
+        sendMessage();
+    }
+
+    function handleKeyPress(event) {
+        if (event.key === "Enter") sendMessage();
+    }
+</script>
+
+</body>
+</html>

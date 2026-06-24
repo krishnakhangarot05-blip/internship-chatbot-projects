@@ -1,0 +1,9 @@
+flask
+chromadb
+sentence-transformers
+apscheduler
+requests
+beautifulsoup4
+pypdf
+python-dotenv
+anthropic

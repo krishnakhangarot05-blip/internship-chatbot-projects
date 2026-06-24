@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ShopSmart Multilingual Support</title>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+
+    <!-- Header -->
+    <div class="header">
+        <div class="header-left">
+            <div class="logo">🛒</div>
+            <div>
+                <h1>ShopSmart Support</h1>
+                <p>AI-Powered Multilingual Customer Service</p>
+            </div>
+        </div>
+        <div class="header-right">
+            <div class="lang-flags">🇺🇸 🇮🇳 🇯🇵 🇫🇷</div>
+            <div class="status-dot">● Online</div>
+        </div>
+    </div>
+
+    <!-- Main Container -->
+    <div class="container">
+
+        <!-- Info Bar -->
+        <div class="info-bar">
+            <span>💬 Supported:</span>
+            <span class="lang-badge en">🇺🇸 English</span>
+            <span class="lang-badge hi">🇮🇳 Hindi</span>
+            <span class="lang-badge ja">🇯🇵 Japanese</span>
+            <span class="lang-badge fr">🇫🇷 French</span>
+            <span class="lang-badge mixed">🌐 Mixed</span>
+        </div>
+
+        <!-- Chat Box -->
+        <div class="chat-box" id="chatBox">
+            <div class="message bot-message">
+                <div class="avatar">🤖</div>
+                <div class="bubble">
+                    <p>👋 Welcome to ShopSmart Support!</p>
+                    <p>You can chat in <strong>English, Hindi, Japanese, or French</strong> — or even mix languages! I'll understand and reply in your language. 🌍</p>
+                    <p>आप हिंदी में बात कर सकते हैं। Vous pouvez parler en français. 日本語でもOKです！</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Analysis Bar -->
+        <div class="analysis-bar" id="analysisBar" style="display:none;">
+            <div class="analysis-item">
+                <span class="analysis-label">🌐 Language</span>
+                <span class="analysis-value" id="langText">-</span>
+            </div>
+            <div class="analysis-divider"></div>
+            <div class="analysis-item">
+                <span class="analysis-label">💭 Sentiment</span>
+                <span class="analysis-value" id="sentimentText">-</span>
+            </div>
+            <div class="analysis-divider"></div>
+            <div class="analysis-item">
+                <span class="analysis-label">🎯 Confidence</span>
+                <span class="analysis-value" id="confidenceText">-</span>
+            </div>
+            <div class="analysis-divider"></div>
+            <div class="analysis-item">
+                <span class="analysis-label">🔄 Switches</span>
+                <span class="analysis-value" id="switchText">0</span>
+            </div>
+        </div>
+
+        <!-- Input Area -->
+        <div class="input-area">
+            <input
+                type="text"
+                id="userInput"
+                placeholder="Type in any language... / किसी भी भाषा में लिखें... / どの言語でも..."
+                onkeypress="handleKeyPress(event)"
+            />
+            <button onclick="sendMessage()" id="sendBtn">Send ➤</button>
+        </div>
+
+        <!-- Quick Questions -->
+        <div class="quick-questions">
+            <button onclick="quickSend('Where is my order?')">📦 English</button>
+            <button onclick="quickSend('मेरा ऑर्डर कहाँ है?')">📦 Hindi</button>
+            <button onclick="quickSend('私の注文はどこですか？')">📦 Japanese</button>
+            <button onclick="quickSend('Où est ma commande?')">📦 French</button>
+            <button onclick="quickSend('My order है late, c\'est ridiculous!')">🌐 Mixed</button>
+            <button onclick="clearChat()" class="clear-btn">🗑️ Clear</button>
+        </div>
+
+    </div>
+
+<script>
+    const sentimentConfig = {
+        "frustrated": { icon: "😠", color: "#ff4444", label: "Frustrated" },
+        "negative":   { icon: "😢", color: "#ff8800", label: "Negative" },
+        "neutral":    { icon: "😐", color: "#888888", label: "Neutral" },
+        "positive":   { icon: "😊", color: "#00aa44", label: "Positive" },
+        "anxious":    { icon: "😰", color: "#9900cc", label: "Anxious" }
+    };
+
+    const langConfig = {
+        "en":    { flag: "🇺🇸", name: "English" },
+        "hi":    { flag: "🇮🇳", name: "Hindi" },
+        "ja":    { flag: "🇯🇵", name: "Japanese" },
+        "fr":    { flag: "🇫🇷", name: "French" },
+        "mixed": { flag: "🌐", name: "Mixed" }
+    };
+
+    async function sendMessage() {
+        const input = document.getElementById("userInput");
+        const message = input.value.trim();
+        if (!message) return;
+
+        appendMessage("user", message);
+        input.value = "";
+        showTyping();
+
+        try {
+            const res = await fetch("/chat", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ message })
+            });
+
+            const data = await res.json();
+            removeTyping();
+            updateAnalysisBar(data);
+            appendMessage("bot", data.response, data.sentiment, data.detected_language, data.reply_language);
+
+        } catch (err) {
+            removeTyping();
+            appendMessage("bot", "Sorry, something went wrong. Please try again.");
+        }
+    }
+
+    function appendMessage(sender, text, sentiment = null, detectedLang = null, replyLang = null) {
+        const chatBox = document.getElementById("chatBox");
+        const div = document.createElement("div");
+        div.classList.add("message", sender === "user" ? "user-message" : "bot-message");
+
+        const sentConfig = sentiment ? sentimentConfig[sentiment] : null;
+        const detLang = detectedLang ? langConfig[detectedLang] : null;
+        const repLang = replyLang ? langConfig[replyLang] : null;
+
+        let tagsHTML = "";
+        if (sentConfig) {
+            tagsHTML += `<span class="tag sentiment-tag" style="background:${sentConfig.color}">${sentConfig.icon} ${sentConfig.label}</span>`;
+        }
+        if (repLang) {
+            tagsHTML += `<span class="tag lang-tag">${repLang.flag} ${repLang.name}</span>`;
+        }
+
+        div.innerHTML = `
+            ${sender === "bot" ? '<div class="avatar">🤖</div>' : ""}
+            <div class="bubble">
+                <p>${text}</p>
+                ${tagsHTML ? `<div class="tags">${tagsHTML}</div>` : ""}
+            </div>
+            ${sender === "user" ? '<div class="avatar">👤</div>' : ""}
+        `;
+
+        chatBox.appendChild(div);
+        chatBox.scrollTop = chatBox.scrollHeight;
+    }
+
+    function updateAnalysisBar(data) {
+        const bar = document.getElementById("analysisBar");
+        const sentConfig = sentimentConfig[data.sentiment];
+        const detLang = langConfig[data.detected_language];
+
+        document.getElementById("langText").textContent =
+            `${detLang.flag} ${detLang.name} → ${langConfig[data.reply_language].flag} ${langConfig[data.reply_language].name}`;
+        document.getElementById("sentimentText").textContent =
+            `${sentConfig.icon} ${sentConfig.label}`;
+        document.getElementById("confidenceText").textContent =
+            `${Math.round(data.confidence * 100)}%`;
+        document.getElementById("switchText").textContent =
+            data.context_status.switch_count;
+
+        bar.style.display = "flex";
+    }
+
+    function showTyping() {
+        const chatBox = document.getElementById("chatBox");
+        const div = document.createElement("div");
+        div.classList.add("message", "bot-message");
+        div.id = "typingIndicator";
+        div.innerHTML = `
+            <div class="avatar">🤖</div>
+            <div class="bubble typing">
+                <span></span><span></span><span></span>
+            </div>
+        `;
+        chatBox.appendChild(div);
+        chatBox.scrollTop = chatBox.scrollHeight;
+    }
+
+    function removeTyping() {
+        const el = document.getElementById("typingIndicator");
+        if (el) el.remove();
+    }
+
+    function quickSend(message) {
+        document.getElementById("userInput").value = message;
+        sendMessage();
+    }
+
+    async function clearChat() {
+        await fetch("/clear", { method: "POST" });
+        const chatBox = document.getElementById("chatBox");
+        chatBox.innerHTML = `
+            <div class="message bot-message">
+                <div class="avatar">🤖</div>
+                <div class="bubble">
+                    <p>👋 Chat cleared! Start a new conversation in any language. 🌍</p>
+                </div>
+            </div>`;
+        document.getElementById("analysisBar").style.display = "none";
+    }
+
+    function handleKeyPress(event) {
+        if (event.key === "Enter") sendMessage();
+    }
+</script>
+
+</body>
+</html>

@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Multi-Modal AI Assistant</title>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+
+    <div class="container">
+
+        <!-- Header -->
+        <div class="header">
+            <h1>🤖 Multi-Modal AI Assistant</h1>
+            <p>Chat with AI using text and images</p>
+            <button id="clearBtn" onclick="clearChat()">🗑️ Clear Chat</button>
+        </div>
+
+        <!-- Chat messages area -->
+        <div class="chat-box" id="chatBox">
+            <div class="message assistant-message">
+                <strong>Assistant:</strong> Hello! I can understand both text and images. 
+                Type a message or upload an image to get started! 😊
+            </div>
+        </div>
+
+        <!-- Input area -->
+        <div class="input-area">
+
+            <!-- Image preview -->
+            <div id="imagePreview" class="image-preview hidden">
+                <img id="previewImg" src="" alt="Preview"/>
+                <button onclick="removeImage()">✕</button>
+            </div>
+
+            <!-- Input row -->
+            <div class="input-row">
+                <label for="imageInput" class="upload-btn" title="Upload Image">📎</label>
+                <input type="file" id="imageInput" accept="image/*" onchange="previewImage(event)" hidden/>
+                <input type="text" id="userMessage" placeholder="Type your message..." 
+                       onkeypress="handleKey(event)"/>
+                <button onclick="sendMessage()">Send ➤</button>
+            </div>
+
+        </div>
+
+    </div>
+
+    <script src="/static/script.js"></script>
+</body>
+</html>
